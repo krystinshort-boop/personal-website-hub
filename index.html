@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Krystin's Front Porch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235b7a99'/%3E%3Cpath d='M12 34 32 16l20 18v16H12z' fill='%23f6f1e7'/%3E%3Crect x='27' y='36' width='10' height='14' fill='%235b7a99'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Atkinson+Hyperlegible+Next:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: a porch-sign header, then a grid of big wooden-framed tiles. Edit mode swaps the tiles' tap action for edit/move/remove controls. */
+:root{
+  --bg:#eef2f5; --board:#f8f5ee; --ink:#26323d; --soft:#5d6b78; --line:#d6dde3;
+  --blue:#5b7a99; --blue2:#46627e; --blue-soft:#dfe8f0; --cream:#f6f1e7; --wood:#a88462; --wood2:#7d5f44;
+  --sage:#8fa58a; --rose:#c99a92; --shadow:0 2px 0 rgba(38,50,61,.08),0 10px 24px rgba(38,50,61,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b232b; --board:#232d36; --ink:#eef2f5; --soft:#a9b6c2; --line:#34414d;
+  --blue:#8fb0cf; --blue2:#a9c4de; --blue-soft:#2a3a4a; --cream:#2c3640; --wood:#b8936f; --wood2:#d2b08e;
+  --shadow:0 2px 0 rgba(0,0,0,.25),0 10px 24px rgba(0,0,0,.25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1b232b; --board:#232d36; --ink:#eef2f5; --soft:#a9b6c2; --line:#34414d;
+  --blue:#8fb0cf; --blue2:#a9c4de; --blue-soft:#2a3a4a; --cream:#2c3640; --wood:#b8936f; --wood2:#d2b08e;
+  --shadow:0 2px 0 rgba(0,0,0,.25),0 10px 24px rgba(0,0,0,.25); color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible Next",Verdana,sans-serif;min-height:100vh;
+  background-image:repeating-linear-gradient(90deg,transparent 0 118px,rgba(91,122,153,.06) 118px 120px);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.g{padding-left:max(16px,4vw,env(safe-area-inset-left));padding-right:max(16px,4vw,env(safe-area-inset-right))}
+.w{max-width:1080px;margin:0 auto}
+
+header{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:10px}
+.sign{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}
+.plank{background:var(--blue);color:#fff;border-radius:14px;padding:14px 22px 16px;box-shadow:0 5px 0 var(--blue2);position:relative}
+.plank::before,.plank::after{content:"";position:absolute;top:-16px;width:3px;height:16px;background:var(--wood2)}
+.plank::before{left:28px}.plank::after{right:28px}
+.plank h1{margin:0;font:800 clamp(28px,4.6vw,42px)/1.05 Fraunces,Georgia,serif;letter-spacing:.01em}
+.plank p{margin:4px 0 0;font-size:15px;opacity:.92}
+.today{color:var(--soft);font-size:15px;text-align:right}
+.today b{display:block;color:var(--ink);font:700 20px Fraunces,Georgia,serif}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+.search{flex:1 1 220px;display:flex;align-items:center;gap:8px;background:var(--board);border:2px solid var(--line);border-radius:999px;padding:0 16px;min-height:48px}
+.search input{border:0;background:none;outline:none;flex:1;min-height:44px}
+.search:focus-within{border-color:var(--blue)}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--blue);background:var(--board);color:var(--blue2);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--blue-soft)}
+.btn.main{background:var(--blue);color:#fff}
+.btn.main:hover{background:var(--blue2)}
+.btn:focus-visible,.tile:focus-visible,.mini:focus-visible,.search:focus-within,input:focus-visible,select:focus-visible{outline:3px solid #e2b25a;outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px;margin:18px 0 30px;list-style:none;padding:0}
+.tile{position:relative;display:flex;flex-direction:column;gap:10px;min-height:170px;padding:18px 18px 16px;border-radius:18px;background:var(--board);
+  border:2px solid var(--line);box-shadow:var(--shadow);text-decoration:none;color:var(--ink);transition:transform .12s,border-color .12s;overflow:hidden}
+.tile::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:var(--c,var(--blue))}
+a.tile:hover{transform:translateY(-3px);border-color:var(--c,var(--blue))}
+.ico{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--blue)) 18%,var(--board));color:var(--c,var(--blue));font-size:30px;line-height:1}
+.ico svg{width:32px;height:32px}
+.tile h2{margin:0;font:700 21px/1.2 Fraunces,Georgia,serif}
+.tile p{margin:0;color:var(--soft);font-size:15px}
+.tile .host{margin-top:auto;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.empty{border-style:dashed;cursor:pointer;text-align:left;font:inherit}
+.tile.empty .host{color:var(--blue2);font-weight:800}
+.editing .tile{cursor:grab}
+.editing a.tile{pointer-events:none}
+.ctrls{display:none;gap:6px;flex-wrap:wrap;margin-top:auto}
+.editing .ctrls{display:flex}
+.editing .tile .host{display:none}
+.editing li{position:relative}
+.editing li .tile{pointer-events:auto}
+.mini{min-height:40px;min-width:40px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-weight:800;font-size:14px;cursor:pointer}
+.mini:hover{border-color:var(--blue)}
+.mini.del{color:#a3433a}
+li.drag .tile{opacity:.45}
+li.over .tile{border-color:var(--blue);border-style:dashed}
+.editbar{background:var(--blue-soft);border:2px solid var(--blue);border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.editbar p{margin:0;font-weight:700}
+.nores{color:var(--soft);text-align:center;padding:30px 0}
+
+dialog{border:0;border-radius:20px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--board);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(27,35,43,.55)}
+.dlg{padding:20px}
+.dlg h2{margin:0 0 12px;font:800 24px Fraunces,Georgia,serif}
+.dlg label{display:block;font-weight:800;font-size:15px;margin:12px 0 4px}
+.dlg input,.dlg select{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px}
+.dlg .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;background:var(--s);cursor:pointer}
+.swatches button[aria-pressed="true"]{border-color:var(--ink)}
+.icons{display:flex;flex-wrap:wrap;gap:6px}
+.icons button{width:46px;height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer;display:grid;place-items:center}
+.icons button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.err{color:#a3433a;font-weight:700;font-size:14px;margin:6px 0 0}
+footer{color:var(--soft);font-size:14px;padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center}
+footer button{background:none;border:0;color:var(--blue2);font-weight:800;text-decoration:underline;cursor:pointer;padding:4px;min-height:40px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,160%);visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;transition:transform .25s;z-index:50;max-width:90vw}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+@media (max-width:560px){.today{text-align:left}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{min-height:150px;padding:16px 12px 12px;gap:8px}.tile h2{font-size:17px}.tile p{font-size:13px}.ico{width:48px;height:48px;font-size:26px}.mini{min-width:36px;padding:0 9px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="g"><div class="w">
+  <div class="sign">
+    <div class="plank"><h1>Krystin's Front Porch</h1><p>Everything I actually use, one tap away.</p></div>
+    <div class="today" id="today"></div>
+  </div>
+  <div class="tools">
+    <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Find a site" aria-label="Find a site" autocomplete="off"></label>
+    <button class="btn" id="editBtn" aria-pressed="false">✎ Edit tiles</button>
+    <button class="btn main" id="addBtn">＋ Add a site</button>
+  </div>
+</div></header>
+
+<main class="g"><div class="w">
+  <div class="editbar" id="editBar" hidden><p>Edit mode: drag tiles to reorder, or use the arrows. Tap Done when you're finished.</p><button class="btn main" id="doneBtn">Done</button></div>
+  <ul class="grid" id="grid"></ul>
+  <p class="nores" id="nores" hidden>Nothing matches that. Try another word.</p>
+</div></main>
+
+<footer class="g"><div class="w">
+  <p>Your tiles are saved in this browser on this device. <button id="exportBtn">Save a backup</button> · <button id="importBtn">Load a backup</button> · <button id="resetBtn">Start over</button></p>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+</div></footer>
+
+<dialog id="dlg"><form class="dlg" method="dialog" id="form">
+  <h2 id="dlgTitle">Add a site</h2>
+  <label for="fName">Name</label><input id="fName" required maxlength="40" placeholder="Recipe Box">
+  <label for="fUrl">Web address</label><input id="fUrl" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…" autocomplete="off">
+  <p class="err" id="fErr" hidden></p>
+  <label for="fDesc">Short note (optional)</label><input id="fDesc" maxlength="60" placeholder="Family recipes and grocery list">
+  <label>Icon</label><div class="icons" id="fIcons"></div>
+  <label>Color</label><div class="swatches" id="fColors"></div>
+  <div class="row"><button type="button" class="btn" id="fCancel">Cancel</button><button type="submit" class="btn main" id="fSave">Save tile</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- starting tiles ----------
+   Only public sites are written into this page. Personal links (ones behind your own sign-in)
+   start empty and get filled in on your device, so they never sit in the public code. */
+const DEFAULTS=[
+  {id:'cmd',  name:'Coffeehouse Command Center', desc:'Data Center, calendar and payroll', icon:'☕', color:'#a88462', url:''},
+  {id:'movie',name:'Seen & To See',              desc:'My movie and TV list',             icon:'🎬', color:'#5b7a99', url:''},
+  {id:'wish', name:'Shopping Wishlist',          desc:'Things I have my eye on',          icon:'🛍️', color:'#c99a92', url:''},
+  {id:'rbox', name:'The Recipe Box',             desc:'My family recipe collection',      icon:'🍞', color:'#8fa58a', url:''},
+  {id:'pal',  name:'Palenske Family Cookbook',   desc:'The family cookbook',              icon:'🥧', color:'#b07a5a', url:'https://palenske-cookbook.compassionatepaper1.chatgpt.site/'},
+  {id:'qq',   name:'Quiz Quarters',              desc:'The classroom games site',         icon:'🍎', color:'#6f8f6a', url:'https://krystinshort-boop.github.io/quiz-quarters/'},
+  {id:'hol',  name:'Holiday Games Preview',      desc:'Quiz Quarters holiday baskets',    icon:'⭐', color:'#c8a24a', url:'https://krystinshort-boop.github.io/holiday-preview.html'}
+];
+const ICONS=['☕','🎬','🛍️','🍞','🥧','🍎','📚','🗓️','💰','🏫','📧','🛒','🎵','🧶','🏠','🚗','🐶','⭐','🌻','🔗'];
+const COLORS=['#5b7a99','#46627e','#8fa58a','#6f8f6a','#a88462','#b07a5a','#c99a92','#9a7fa6','#c8a24a','#7a8790'];
+const KEY='porchTiles.v1';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tiles=load(),editing=false,editId=null,pick={icon:ICONS[0],color:COLORS[0]};
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s)&&s.every(valid))return s}catch(e){}return DEFAULTS.map(t=>({...t}))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(tiles));return true}catch(e){toast("This browser won't let me save. Your changes last until you close the tab.");return false}}
+function valid(t){return t&&typeof t==='object'&&typeof t.name==='string'&&typeof t.id==='string'&&(t.url===''||safeUrl(t.url))}
+function safeUrl(u){try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'}catch(e){return false}}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2800)}
+
+/* ---------- today ---------- */
+(()=>{const d=new Date(),h=d.getHours();$('today').innerHTML=`<b>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}</b>${d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}`})();
+
+/* ---------- render ---------- */
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=tiles.filter(t=>!q||(t.name+' '+(t.desc||'')+' '+host(t.url)).toLowerCase().includes(q));
+  $('grid').innerHTML=list.map(t=>{
+    const i=tiles.indexOf(t),inner=`<span class="ico" aria-hidden="true">${esc(t.icon||'🔗')}</span><h2>${esc(t.name)}</h2>${t.desc?`<p>${esc(t.desc)}</p>`:''}`;
+    const ctrls=`<span class="ctrls"><button class="mini" data-act="up" aria-label="Move ${esc(t.name)} earlier" ${i===0?'disabled':''}>←</button><button class="mini" data-act="down" aria-label="Move ${esc(t.name)} later" ${i===tiles.length-1?'disabled':''}>→</button><button class="mini" data-act="edit">Edit</button><button class="mini del" data-act="del">Remove</button></span>`;
+    const body=t.url&&!editing
+      ?`<a class="tile" href="${esc(t.url)}" style="--c:${esc(t.color)}">${inner}<span class="host">${esc(host(t.url))}</span></a>`
+      :`<div class="tile ${t.url?'':'empty'}" style="--c:${esc(t.color)}" ${!t.url&&!editing?'role="button" tabindex="0" data-act="edit"':''}>${inner}${t.url?`<span class="host">${esc(host(t.url))}</span>`:'<span class="host">＋ Tap to add its link</span>'}${ctrls}</div>`;
+    return `<li data-id="${esc(t.id)}" draggable="${editing}">${body}</li>`}).join('');
+  $('nores').hidden=list.length>0||!tiles.length;
+  document.body.classList.toggle('editing',editing);
+}
+$('q').oninput=render;
+
+/* ---------- edit mode ---------- */
+function setEditing(on){editing=on;$('editBtn').setAttribute('aria-pressed',on);$('editBar').hidden=!on;render()}
+$('editBtn').onclick=()=>setEditing(!editing);
+$('doneBtn').onclick=()=>setEditing(false);
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const id=b.closest('li').dataset.id,i=tiles.findIndex(t=>t.id===id);if(i<0)return;
+  const a=b.dataset.act;
+  if(a==='edit')openDlg(tiles[i]);
+  else if(a==='del'){const t=tiles[i];if(b.dataset.arm){tiles.splice(i,1);save();render();toast(`Removed ${t.name}.`)}else{b.dataset.arm='1';b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Remove'}},4000)}}
+  else if(a==='up'&&i>0){[tiles[i-1],tiles[i]]=[tiles[i],tiles[i-1]];save();render();focusAct(id,'up')}
+  else if(a==='down'&&i<tiles.length-1){[tiles[i+1],tiles[i]]=[tiles[i],tiles[i+1]];save();render();focusAct(id,'down')}
+});
+$('grid').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.tile.empty')){e.preventDefault();e.target.click()}});
+function focusAct(id,act){const b=document.querySelector(`li[data-id="${CSS.escape(id)}"] [data-act="${act}"]`);if(b&&!b.disabled)b.focus()}
+
+/* drag to reorder (mouse and touch) */
+let dragId=null;
+$('grid').addEventListener('dragstart',e=>{const li=e.target.closest('li');if(!editing||!li)return;dragId=li.dataset.id;li.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+$('grid').addEventListener('dragover',e=>{if(!dragId)return;e.preventDefault();document.querySelectorAll('li.over').forEach(x=>x.classList.remove('over'));const li=e.target.closest('li');if(li&&li.dataset.id!==dragId)li.classList.add('over')});
+$('grid').addEventListener('drop',e=>{if(!dragId)return;e.preventDefault();const li=e.target.closest('li');if(li)moveTo(dragId,li.dataset.id);});
+$('grid').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('li.drag,li.over').forEach(x=>x.classList.remove('drag','over'))});
+function moveTo(fromId,toId){if(fromId===toId)return;const f=tiles.findIndex(t=>t.id===fromId),to=tiles.findIndex(t=>t.id===toId);if(f<0||to<0)return;const [t]=tiles.splice(f,1);tiles.splice(to,0,t);save();render()}
+// touch: press and hold a tile, slide it, let go on another tile
+let tDrag=null;
+$('grid').addEventListener('touchstart',e=>{if(!editing||e.target.closest('button'))return;const li=e.target.closest('li');if(!li)return;tDrag={id:li.dataset.id,timer:setTimeout(()=>{tDrag.on=true;li.classList.add('drag')},250)}},{passive:true});
+$('grid').addEventListener('touchmove',e=>{if(!tDrag)return;if(!tDrag.on){clearTimeout(tDrag.timer);tDrag=null;return}e.preventDefault();const p=e.touches[0],el=document.elementFromPoint(p.clientX,p.clientY);document.querySelectorAll('li.over').forEach(x=>x.classList.remove('over'));const li=el&&el.closest('#grid li');if(li&&li.dataset.id!==tDrag.id){li.classList.add('over');tDrag.to=li.dataset.id}},{passive:false});
+$('grid').addEventListener('touchend',()=>{if(!tDrag)return;clearTimeout(tDrag.timer);if(tDrag.on&&tDrag.to)moveTo(tDrag.id,tDrag.to);document.querySelectorAll('li.drag,li.over').forEach(x=>x.classList.remove('drag','over'));tDrag=null});
+
+/* ---------- add / edit dialog ---------- */
+$('fIcons').innerHTML=ICONS.map(i=>`<button type="button" data-i="${i}" aria-label="Icon ${i}" aria-pressed="false">${i}</button>`).join('');
+$('fColors').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="--s:${c}" aria-label="Color ${c}" aria-pressed="false"></button>`).join('');
+$('fIcons').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;pick.icon=b.dataset.i;marks()};
+$('fColors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;pick.color=b.dataset.c;marks()};
+function marks(){$('fIcons').querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===pick.icon));$('fColors').querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===pick.color))}
+function openDlg(t){
+  editId=t?t.id:null;$('dlgTitle').textContent=t?`Edit ${t.name}`:'Add a site';
+  $('fName').value=t?t.name:'';$('fUrl').value=t?t.url:'';$('fDesc').value=t?(t.desc||''):'';$('fErr').hidden=true;
+  pick={icon:t?t.icon||'🔗':'🔗',color:t?t.color:COLORS[0]};marks();
+  if(typeof $('dlg').showModal==='function')$('dlg').showModal();else $('dlg').setAttribute('open','');
+  (t&&!t.url?$('fUrl'):$('fName')).focus();
+}
+$('addBtn').onclick=()=>openDlg(null);
+$('fCancel').onclick=()=>$('dlg').close();
+$('form').onsubmit=e=>{
+  let url=$('fUrl').value.trim();
+  if(url&&!/^[a-z]+:\/\//i.test(url))url='https://'+url;
+  if(url&&!safeUrl(url)){e.preventDefault();$('fErr').textContent='That web address doesn\'t look right. It should start with https://';$('fErr').hidden=false;return}
+  const name=$('fName').value.trim();if(!name){e.preventDefault();return}
+  const data={name,url,desc:$('fDesc').value.trim(),icon:pick.icon,color:pick.color};
+  if(editId){Object.assign(tiles.find(t=>t.id===editId),data);toast(`Saved ${name}.`)}
+  else{tiles.push({id:'t'+Date.now().toString(36),...data});toast(`Added ${name}.`)}
+  save();render();
+};
+
+/* ---------- backup / restore ---------- */
+$('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:'front-porch',version:1,saved:new Date().toISOString(),tiles},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='front-porch-backup.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast('Backup saved to your downloads.');
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.tiles;
+    if(!Array.isArray(list)||!list.length||!list.every(valid))throw 0;
+    tiles=list.map(t=>({id:t.id,name:t.name.slice(0,40),url:t.url,desc:String(t.desc||'').slice(0,60),icon:String(t.icon||'🔗').slice(0,4),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:COLORS[0]}));
+    save();render();toast(`Loaded ${tiles.length} tiles.`);
+  }catch(x){toast("That file isn't a Front Porch backup.")}
+};
+$('resetBtn').onclick=e=>{const b=e.target;if(b.dataset.arm){tiles=DEFAULTS.map(t=>({...t}));save();render();delete b.dataset.arm;b.textContent='Start over';toast('Back to the starting tiles.')}else{b.dataset.arm='1';b.textContent='Tap again to reset every tile';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='Start over'}},5000)}};
+
+/* ---------- private setup link ----------
+   A link ending in #load=… carries your personal tiles. The part after # never leaves your browser
+   (it isn't sent to GitHub), so opening the link on a new device fills in your tiles without
+   your private addresses ever being written into this public page. */
+(()=>{const m=location.hash.match(/^#load=([A-Za-z0-9_-]+)$/);if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  try{const b=m[1].replace(/-/g,'+').replace(/_/g,'/');const json=new TextDecoder().decode(Uint8Array.from(atob(b+'==='.slice((b.length+3)%4)),c=>c.charCodeAt(0)));
+    const list=JSON.parse(json);if(!Array.isArray(list)||!list.every(valid))throw 0;
+    // merge: personal links fill matching starter tiles, new ones are added
+    list.forEach(t=>{const have=tiles.find(x=>x.id===t.id);if(have)Object.assign(have,t);else tiles.push(t)});
+    save();toast('Your personal links are loaded on this device.')}catch(e){toast("That setup link didn't work.")}})();
+render();
+</script>
+</body>
+</html>
